@@ -102,7 +102,7 @@ func ParseResponseHead(head []byte) (*Response, error) {
 		reason = strings.TrimSpace(fields[2])
 	}
 
-	header, err := parseHeader(lines[2:])
+	header, err := parseHeader(lines[1:])
 	if err != nil {
 		return nil, err
 	}
@@ -121,6 +121,19 @@ func ReadBody(r io.Reader, header Header, prefix []byte) ([]byte, error) {
 		return readToEnd(r, prefix)
 	}
 
+	return readBody(r, raw, prefix)
+}
+
+func ReadRequestBody(r io.Reader, header Header, prefix []byte) ([]byte, error) {
+	raw := strings.TrimSpace(header.Get("content-length"))
+	if raw == "" {
+		return []byte{}, nil
+	}
+
+	return readBody(r, raw, prefix)
+}
+
+func readBody(r io.Reader, raw string, prefix []byte) ([]byte, error) {
 	length, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || length < 0 {
 		return nil, ErrInvalidContentLength
